@@ -12,7 +12,6 @@ export interface ViewModelState {
     selectedSlideIds: string[];
     selectedObjectIds: string[];
     selectionTarget: SelectionTarget;
-    isPreviewMode: boolean;
     contextMenu: ContextMenuState | null;
 }
 
@@ -21,7 +20,6 @@ const initialState: ViewModelState = {
     selectedSlideIds: [],
     selectedObjectIds: [],
     selectionTarget: "slides",
-    isPreviewMode: false,
     contextMenu: null,
 };
 
@@ -75,15 +73,11 @@ const viewModelSlice = createSlice({
             state.selectedObjectIds = [];
             state.selectedSlideIds = state.activeSlideId ? [state.activeSlideId] : [];
         },
-        setPreviewMode: (state, action: PayloadAction<boolean>) => {
-            state.isPreviewMode = action.payload;
-        },
         startPreview: (state, action: PayloadAction<string | null>) => {
             state.activeSlideId = action.payload;
             state.selectedSlideIds = action.payload ? [action.payload] : [];
             state.selectedObjectIds = [];
             state.contextMenu = null;
-            state.isPreviewMode = true;
         },
         openContextMenu: (state, action: PayloadAction<ContextMenuState>) => {
             state.contextMenu = action.payload;
@@ -120,7 +114,6 @@ export const {
     setSelectionTarget,
     toggleSelectObject,
     clearSelection,
-    setPreviewMode,
     startPreview,
     openContextMenu,
     closeContextMenu,

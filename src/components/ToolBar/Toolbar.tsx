@@ -5,11 +5,28 @@ import styles from './Toolbar.module.css';
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { addSlide, updatePresentationName } from "../../store/slices/presentationSlice";
 import { startPreview } from "../../store/slices/viewModelSlice";
+import { useNavigate } from 'react-router-dom';
+import { logout } from '../../services/auth';
+import { savePresentation } from '../../services/presentation';
+import { openPresentation } from '../../store/slices/presentationSlice';
+import { createPresentation } from '../../functions/presentation';
+import { useAutoSave, type SaveStatus } from '../hooks/useAutoSave';
+
+const STATUS_TEXT: Record<SaveStatus, string> = {
+    idle: 'Сохранено',
+    dirty: 'Не сохранено',
+    saving: 'Сохранение…',
+    saved: 'Сохранено',
+    error: 'Ошибка сохранения',
+};
 
 function Toolbar() {
     const dispatch = useAppDispatch();
     const presentation = useAppSelector(state => state.presentation);
     const { exportToPdf, isExporting } = usePdfExport();
+    const navigate = useNavigate();
+    const { status, triggerSave } = useAutoSave(presentation);
+
     if (!presentation) return null;
     return (
         <header>
@@ -54,15 +71,33 @@ function Toolbar() {
                     }}
                 />
                 <Button
-                    text="Сохранить"
-                    className={styles.toolbarButton}
-                    onClick={() => console.log("Сохранить")}
-                />
-                <Button
                     text="Запуск предпросмотра"
                     className={styles.toolbarButton}
-                    onClick={() => dispatch(startPreview(presentation.slides[0]?.id ?? null))}
+                    onClick={() => {
+                        dispatch(startPreview(presentation.slides[0]?.id ?? null));
+                        navigate(`/view/${presentation.id}`);
+                    }}
                 />
+                <Button
+                    text="← Мои презентации"
+                    className={styles.toolbarButton}
+                    onClick={() => navigate('/')}
+                />
+                <Button
+                    text="Выйти"
+                    className={styles.toolbarButton}
+                    onClick={() => {
+                        logout();
+                        dispatch(openPresentation(createPresentation()));
+                        navigate('/login', { replace: true });
+                    }}
+                />
+                <span className={`${styles.saveStatus} ${status === 'error' ? styles.saveStatusError : ''}`}>
+                    {STATUS_TEXT[status]}
+                </span>
+                {status === 'error' && (
+                    <Button text="Повторить" className={styles.toolbarButton} onClick={triggerSave} />
+                )}
             </div>
             <PropertiesBar />
         </header>

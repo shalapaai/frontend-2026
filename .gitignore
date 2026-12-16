@@ -1,3 +1,7 @@
+server/.env
+server/data.db*
+server/uploads/
+
 # Logs
 logs
 *.log

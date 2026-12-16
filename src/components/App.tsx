@@ -1,4 +1,3 @@
-import { PreviewOverlay } from "./layout/PreviewOverlay/PreviewOverlay";
 import { Toolbar } from "./ToolBar/Toolbar";
 import { EditorContainer } from "./layout/EditorContainer/EditorContainer";
 import { useAppSelector } from "../store/hooks";
@@ -8,17 +7,11 @@ export function App() {
     const presentation = useAppSelector(
         state => state.presentation
     );
-    const previewMode = useAppSelector(
-        state => state.viewModel.isPreviewMode
-    );
 
-    useUndoRedoHotkeys(!previewMode);
+    useUndoRedoHotkeys(true);
 
     if (!presentation) return;
-    
-    if (previewMode) {
-        return <PreviewOverlay />;
-    }
+
     return (
         <>
             <Toolbar />

@@ -1,19 +1,26 @@
 import { useCallback, useEffect } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
 import { selectActiveSlide } from "../../../store/selectors";
-import { setActiveSlide, setPreviewMode } from "../../../store/slices/viewModelSlice";
+import { setActiveSlide } from "../../../store/slices/viewModelSlice";
 import { SlideView } from "../../slides/SlideView/SlideView";
 import styles from "./PreviewOverlay.module.css";
 
 function PreviewOverlay() {
     const dispatch = useAppDispatch();
+    const navigate = useNavigate();
+    const location = useLocation();
     const presentation = useAppSelector(state => state.presentation);
     const activeSlideId = useAppSelector(state => state.viewModel.activeSlideId);
     const activeSlide = useAppSelector(selectActiveSlide);
 
+    // Возвращаемся туда, откуда пришли (редактор или список).
+    // Если просмотр открыли прямой ссылкой, истории нет — уходим в редактор.
     const handleClose = useCallback(() => {
-        dispatch(setPreviewMode(false));
-    }, [dispatch]);
+        if (location.key !== "default") navigate(-1);
+        else if (presentation) navigate(`/editor/${presentation.id}`);
+        else navigate("/");
+    }, [location.key, navigate, presentation]);
 
     const changeSlide = useCallback((direction: number) => {
         if (!presentation) return;

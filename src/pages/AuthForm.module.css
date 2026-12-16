@@ -1,0 +1,19 @@
+.form {
+    width: 340px;
+    margin: 12vh auto 0;
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    border-radius: 12px;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
+    font-family: sans-serif;
+}
+.title { font-size: 24px; text-align: center; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.input { padding: 8px 10px; font-size: 15px; border: 1px solid #ccc; border-radius: 6px; }
+.error { color: #d32f2f; font-size: 12px; }
+.formError { color: #d32f2f; background: #fdecea; padding: 8px; border-radius: 6px; font-size: 14px; }
+.submit { padding: 10px; font-size: 15px; cursor: pointer; }
+.submit:disabled { opacity: 0.6; cursor: default; }
+.footer { font-size: 14px; text-align: center; }

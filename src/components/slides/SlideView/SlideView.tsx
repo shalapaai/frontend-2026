@@ -19,6 +19,8 @@ function SlideView(props: SlideViewProps) {
     const slideRef = useRef<HTMLDivElement>(null);
     const background = props.slide.background;
     let backgroundStyle: CSSProperties;
+    // повыносить еще всякое в хуки
+    // это например
     switch (background.type) {
         case "color":
             backgroundStyle = { backgroundColor: background.color };

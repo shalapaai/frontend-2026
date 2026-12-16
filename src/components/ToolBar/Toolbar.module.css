@@ -56,3 +56,13 @@
     border: none;
     pointer-events: none;
 }
+
+.saveStatus {
+    font-size: 13px;
+    color: #747775;
+    white-space: nowrap;
+}
+
+.saveStatusError {
+    color: #d32f2f;
+}
