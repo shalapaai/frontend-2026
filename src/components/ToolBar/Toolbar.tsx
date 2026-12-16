@@ -10,6 +10,8 @@ import { logout } from '../../services/auth';
 import { useAutoSave, type SaveStatus } from '../hooks/useAutoSave';
 import { setToast } from '../../store/slices/uiSlice';
 import { savePresentation } from "../../services/presentation";
+import { ExportButton } from '../ui/ExportButton/ExportButton';
+import { ImportButton } from '../ui/ImportButton/ImportButton';
 
 const STATUS_TEXT: Record<SaveStatus, string> = {
     idle: 'Сохранено',
@@ -73,6 +75,8 @@ function Toolbar() {
                             })));
                     }}
                 />
+                <ExportButton presentation={presentation} className={styles.toolbarButton} />
+                <ImportButton className={styles.toolbarButton} />
                 <Button
                     text="Запуск предпросмотра"
                     className={styles.toolbarButton}
