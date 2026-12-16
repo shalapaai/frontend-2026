@@ -9,6 +9,8 @@ import {
     clearSlideBackground,
 } from "../../../store/slices/presentationSlice";
 import styles from "./BackgroundPicker.module.css";
+import { setToast } from "../../../store/slices/uiSlice";
+import { uploadSlideImage } from "../../../services/storage";
 
 type BackgroundPickerProps = {
     activeSlide: Slide;
@@ -21,6 +23,7 @@ function BackgroundPicker({ activeSlide }: BackgroundPickerProps) {
     const [backgroundType, setBackgroundType] = useState(activeSlide.background.type);
     const backgroundInputRef = useRef<HTMLInputElement>(null);
     const [isOpen, setIsOpen] = useState(false);
+    const [isUploading, setIsUploading] = useState(false);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -61,19 +64,24 @@ function BackgroundPicker({ activeSlide }: BackgroundPickerProps) {
         }));
     };
 
-    const handleBackgroundImageChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    const handleBackgroundImageChange = useCallback(async (event: ChangeEvent<HTMLInputElement>) => {
         const file = event.currentTarget.files?.[0];
         event.currentTarget.value = "";
-        if (!file || !file.type.startsWith("image/") || !activeSlideId) return;
+        if (!file || !activeSlideId) return;
         const slideId = activeSlideId;
-        const reader = new FileReader();
-        reader.onload = () => {
-            const src = reader.result;
-            if (typeof src !== "string") return;
+
+        setIsUploading(true);
+        try {
+            const src = await uploadSlideImage(file);
             dispatch(setSlideBackgroundImage({ slideId, imageUrl: src }));
-        };
-        reader.onerror = () => alert("Не удалось прочитать фоновое изображение");
-        reader.readAsDataURL(file);
+        } catch (error) {
+            dispatch(setToast({
+                message: error instanceof Error ? error.message : "Не удалось загрузить фоновое изображение",
+                type: "error",
+            }));
+        } finally {
+            setIsUploading(false);
+        }
     }, [activeSlideId, dispatch]);
 
 
@@ -131,16 +139,21 @@ function BackgroundPicker({ activeSlide }: BackgroundPickerProps) {
                     )}
                     {backgroundType === "image" && (
                     <>
-                    <button type="button" onClick={() => backgroundInputRef.current?.click()}>
-                        Добавить фоновое изображение
+                    <button
+                        type="button"
+                        disabled={isUploading}
+                        onClick={() => backgroundInputRef.current?.click()}
+                    >
+                        {isUploading ? "Загрузка…" : "Добавить фоновое изображение"}
                     </button>
                     <input
                         ref={backgroundInputRef}
                         type="file"
-                        accept="image/*"
+                        accept="image/png,image/jpeg,image/gif,image/webp"
                         hidden
                         onChange={handleBackgroundImageChange}
                     />
+
                     </>
                     )}
                     {backgroundType === "gradient" && (

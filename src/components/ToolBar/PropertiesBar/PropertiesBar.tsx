@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { Button } from "../../ui/Button/Button";
 import { BackgroundPicker } from "../BackgroundPicker/BackgroundPicker";
@@ -7,6 +7,8 @@ import styles from "./PropertiesBar.module.css";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
 import { addObject, updateObject } from "../../../store/slices/presentationSlice";
 import { selectActiveSlide, selectSelectedObject } from "../../../store/selectors";
+import { setToast } from "../../../store/slices/uiSlice";
+import { uploadSlideImage } from "../../../services/storage";
 
 function PropertiesBar() {
     const dispatch = useAppDispatch();
@@ -16,22 +18,18 @@ function PropertiesBar() {
     const selectedObject = useAppSelector(selectSelectedObject);
 
     const imageInputRef = useRef<HTMLInputElement>(null);
+    const [isUploading, setIsUploading] = useState(false);
     const handleImageChange = useCallback(
-        (event: ChangeEvent<HTMLInputElement>) => {
+        async (event: ChangeEvent<HTMLInputElement>) => {
             const file = event.currentTarget.files?.[0];
             event.currentTarget.value = "";
 
-            if (!file || !file.type.startsWith("image/")) return;
-
             const slideId = activeSlideId;
-            if (!slideId) return;
+            if (!file || !slideId) return;
 
-            const reader = new FileReader();
-
-            reader.onload = () => {
-                const src = reader.result;
-                if (typeof src !== "string") return;
-
+            setIsUploading(true);
+            try {
+                const src = await uploadSlideImage(file);
                 dispatch(addObject({
                     slideId,
                     object: {
@@ -43,13 +41,14 @@ function PropertiesBar() {
                         height: 200,
                     },
                 }));
-            };
-
-            reader.onerror = () => {
-                alert("Не удалось прочитать изображение");
-            };
-
-            reader.readAsDataURL(file);
+            } catch (error) {
+                dispatch(setToast({
+                    message: error instanceof Error ? error.message : "Не удалось загрузить изображение",
+                    type: "error",
+                }));
+            } finally {
+                setIsUploading(false);
+            }
         },
         [activeSlideId, dispatch],
     );
@@ -82,9 +81,10 @@ function PropertiesBar() {
                 }}
             />
             <Button
-                text="Добавить изображение"
                 className={styles.button}
+                text={isUploading ? "Загрузка…" : "Добавить изображение"}
                 onClick={() => {
+                    if (isUploading) return;
                     if (!activeSlide) {
                         alert("Нет активного слайда");
                         return;

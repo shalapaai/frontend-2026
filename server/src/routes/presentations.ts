@@ -2,10 +2,56 @@
 import type { FastifyInstance } from 'fastify';
 import { prepare } from '../db.js';
 import { authenticate } from '../middleware/auth.js';
+import { createWriteStream } from 'node:fs';
+import { mkdir, unlink } from 'node:fs/promises';
+import { pipeline } from 'node:stream/promises';
+import { randomUUID } from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const UPLOAD_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'uploads', 'presentations');
+
+// Разрешённые типы → расширение файла. SVG не берём: в нём может быть JavaScript
+const IMAGE_EXTENSIONS: Record<string, string> = {
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'image/gif': '.gif',
+  'image/webp': '.webp',
+};
 
 export default async function presentationRoutes(app: FastifyInstance): Promise<void> {
-  // Проверка токена для всех маршрутов этого файла
+  await mkdir(UPLOAD_DIR, { recursive: true });
   app.addHook('preHandler', authenticate);
+
+  app.post('/upload', async (request, reply) => {
+    const file = await request.file();
+    if (!file) {
+      return reply.status(400).send({ error: 'Файл не выбран' });
+    }
+
+    const extension = IMAGE_EXTENSIONS[file.mimetype];
+    if (!extension) {
+      file.file.resume(); 
+      return reply.status(400).send({ error: 'Можно загружать только PNG, JPEG, GIF или WebP' });
+    }
+
+    const filename = `${randomUUID()}${extension}`;
+    const filepath = path.join(UPLOAD_DIR, filename);
+
+    try {
+      await pipeline(file.file, createWriteStream(filepath));
+    } catch (error) {
+      await unlink(filepath).catch(() => {});
+      throw error;
+    }
+    if (file.file.truncated) {
+      await unlink(filepath);
+      return reply.status(413).send({ error: 'Файл больше 5 МБ' });
+    }
+
+    return { url: `/uploads/presentations/${filename}` };
+  });
+
 
   // --- Создание презентации (id можно передать с клиента) ---
   app.post('/', async (request, reply) => {
@@ -24,7 +70,6 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
             'INSERT INTO presentations (id, user_id, name, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
         ).run(id, user.id, name, data, now, now);
     } catch {
-        // id уже занят (например, другим пользователем)
         return reply.status(409).send({ error: 'Presentation id already exists' });
     }
 
@@ -60,7 +105,6 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
     const { id } = request.params as { id: string };
     const body = request.body as { name?: string; data?: string };
 
-    // Проверяем существование и принадлежность
     const existing = prepare(
       'SELECT id, name, data FROM presentations WHERE id = ? AND user_id = ?'
     ).get(id, user.id) as any;
@@ -69,7 +113,6 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
       return reply.status(404).send({ error: 'Presentation not found' });
     }
 
-    // Формируем обновляемые поля
     const updates: string[] = [];
     const values: any[] = [];
 
