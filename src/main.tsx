@@ -8,6 +8,7 @@ import { RegisterPage } from './pages/RegisterPage/RegisterPage';
 import { PresentationsPage } from './pages/PresentationsPage/PresentationsPage';
 import { EditorPage } from './pages/EditorPage/EditorPage';
 import { ProtectedRoute } from './components/ProtectedRoute/ProtectedRoute';
+import { Toast } from './components/ui/Toast/Toast';
 
 const root = createRoot(document.getElementById('root')!);
 
@@ -22,6 +23,7 @@ root.render(
                 <Route path="/view/:id" element={<ProtectedRoute><EditorPage preview /></ProtectedRoute>} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            <Toast />
         </BrowserRouter>
     </Provider>
 );

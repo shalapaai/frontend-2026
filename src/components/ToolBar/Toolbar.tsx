@@ -7,10 +7,9 @@ import { addSlide, updatePresentationName } from "../../store/slices/presentatio
 import { startPreview } from "../../store/slices/viewModelSlice";
 import { useNavigate } from 'react-router-dom';
 import { logout } from '../../services/auth';
-import { savePresentation } from '../../services/presentation';
-import { openPresentation } from '../../store/slices/presentationSlice';
-import { createPresentation } from '../../functions/presentation';
 import { useAutoSave, type SaveStatus } from '../hooks/useAutoSave';
+import { setToast } from '../../store/slices/uiSlice';
+import { savePresentation } from "../../services/presentation";
 
 const STATUS_TEXT: Record<SaveStatus, string> = {
     idle: 'Сохранено',
@@ -65,9 +64,13 @@ function Toolbar() {
                     text={isExporting ? "Экспорт…" : "Экспорт PDF"}
                     className={styles.toolbarButton}
                     onClick={() => {
-                        void exportToPdf(presentation).catch(error => {
-                            alert(error instanceof Error ? error.message : "Не удалось экспортировать PDF");
-                        });
+                        if (isExporting) return;
+                        exportToPdf(presentation)
+                            .then(() => dispatch(setToast({ message: 'PDF сохранён', type: 'success' })))
+                            .catch(error => dispatch(setToast({
+                                message: error instanceof Error ? error.message : 'Не удалось экспортировать PDF',
+                                type: 'error',
+                            })));
                     }}
                 />
                 <Button
@@ -86,9 +89,11 @@ function Toolbar() {
                 <Button
                     text="Выйти"
                     className={styles.toolbarButton}
-                    onClick={() => {
+                    onClick={async () => {
+                        if (status === 'dirty' || status === 'error') {
+                            await savePresentation(presentation).catch(() => {});
+                        }
                         logout();
-                        dispatch(openPresentation(createPresentation()));
                         navigate('/login', { replace: true });
                     }}
                 />

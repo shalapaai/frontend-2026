@@ -1,10 +1,13 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { savePresentation } from '../../services/presentation';
 import type { Presentation } from '../../types/presentation';
+import { useAppDispatch } from '../../store/hooks';
+import { setToast } from '../../store/slices/uiSlice';
 
 type SaveStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
 
 function useAutoSave(presentation: Presentation | null) {
+  const dispatch = useAppDispatch();
   const [status, setStatus] = useState<SaveStatus>('idle');
   const timerRef = useRef<number | null>(null);
   const prevPresentationRef = useRef<string>('');
@@ -29,13 +32,14 @@ function useAutoSave(presentation: Presentation | null) {
         setStatus('saved');
       } catch {
         setStatus('error');
+        dispatch(setToast({ message: 'Не удалось сохранить изменения. Нажмите «Повторить».', type: 'error' }));
       }
     }, 2000);
 
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [presentation]);
+  }, [presentation, dispatch]);
 
   const triggerSave = useCallback(() => {
     if (!presentation) return;
@@ -44,17 +48,20 @@ function useAutoSave(presentation: Presentation | null) {
     timerRef.current = window.setTimeout(async () => {
       try {
         await savePresentation(presentation);
+        pendingRef.current = null;
         setStatus('saved');
+        dispatch(setToast({ message: 'Изменения сохранены', type: 'success' }));
       } catch {
         setStatus('error');
+        dispatch(setToast({ message: 'Снова не удалось сохранить. Проверьте, запущен ли сервер.', type: 'error' }));
       }
     }, 500);
-  }, [presentation]);
+  }, [presentation, dispatch]);
 
   return { status, triggerSave };
 }
 
-export { 
+export {
   useAutoSave,
-  SaveStatus 
+  SaveStatus
 };

@@ -6,23 +6,22 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { openPresentation } from '../../store/slices/presentationSlice';
 import { createPresentation } from '../../functions/presentation';
 import { getPresentation, savePresentation } from '../../services/presentation';
+import { Spinner } from '../../components/ui/Spinner/Spinner';
 
 type EditorPageProps = {
-    // true — маршрут /view/:id: показываем слайд-шоу вместо редактора
     preview?: boolean;
 };
 
-// Ошибка привязана к id: если id в адресе сменился, старая ошибка не показывается
 type LoadError = { id: string; message: string };
 
 export function EditorPage({ preview = false }: EditorPageProps) {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
-    // Если эта презентация уже открыта, повторно с сервера её не грузим:
-    // так при переходе редактор ↔ просмотр не теряются несохранённые изменения
     const isLoaded = useAppSelector(state => !!id && state.presentation?.id === id);
     const [error, setError] = useState<LoadError | null>(null);
+    const [attempt, setAttempt] = useState(0);
+
 
     useEffect(() => {
         if (isLoaded) return;
@@ -30,7 +29,6 @@ export function EditorPage({ preview = false }: EditorPageProps) {
 
         async function load() {
             if (!id) {
-                // /editor без id: создаём новую презентацию на сервере и переходим на её адрес
                 try {
                     const presentation = createPresentation();
                     await savePresentation(presentation);
@@ -42,7 +40,7 @@ export function EditorPage({ preview = false }: EditorPageProps) {
             }
             try {
                 const presentation = await getPresentation(id);
-                if (!cancelled) dispatch(openPresentation(presentation)); // заодно сбрасывает историю undo/redo
+                if (!cancelled) dispatch(openPresentation(presentation)); 
             } catch (e) {
                 if (!cancelled) setError({ id, message: e instanceof Error ? e.message : 'Не удалось загрузить презентацию' });
             }
@@ -50,18 +48,20 @@ export function EditorPage({ preview = false }: EditorPageProps) {
 
         load();
         return () => { cancelled = true; };
-    }, [id, isLoaded, dispatch, navigate]);
+    }, [id, isLoaded, attempt, dispatch, navigate]);
 
     if (error && error.id === (id ?? '')) {
         return (
             <div style={{ padding: 40, fontFamily: 'sans-serif' }}>
                 <p>{error.message}</p>
+                <button onClick={() => { setError(null); setAttempt(a => a + 1); }}>Повторить</button>
+                {' '}
                 <Link to="/">← К списку презентаций</Link>
             </div>
         );
     }
     if (!isLoaded) {
-        return <div style={{ padding: 40, fontFamily: 'sans-serif' }}>Загрузка…</div>;
+        return <Spinner text={id ? 'Загрузка презентации…' : 'Создание презентации…'} />;
     }
     return preview ? <PreviewOverlay /> : <App />;
 }
