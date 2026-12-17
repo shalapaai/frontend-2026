@@ -22,7 +22,6 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const headers: Record<string, string> = { Authorization: `Bearer ${getToken()}` };
-    // Content-Type только при наличии тела: иначе Fastify отвечает 400 на DELETE/GET
     if (init.body) headers['Content-Type'] = 'application/json';
 
     const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
@@ -33,38 +32,39 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
-// Список: только имя и даты, без слайдов (так отвечает сервер)
 export function getPresentations(): Promise<PresentationSummary[]> {
     return request('');
 }
 
-// Одна презентация: data → JSON.parse → проверка схемой
 export async function getPresentation(id: string): Promise<Presentation> {
     const row = await request<{ id: string; name: string; data: string }>(`/${id}`);
     return PresentationSchema.parse({ ...JSON.parse(row.data), id: row.id, name: row.name });
 }
 
-// Сохранение: проверка схемой → PUT; если на сервере ещё нет → POST
-export async function savePresentation(presentation: Presentation): Promise<void> {
+function toBody(presentation: Presentation): string {
     const result = PresentationSchema.safeParse(presentation);
     if (!result.success) {
         throw new Error(`Validation failed:\n${z.prettifyError(result.error)}`);
     }
-
-    const body = JSON.stringify({
+    return JSON.stringify({
         id: presentation.id,
         name: presentation.name,
         data: JSON.stringify(result.data),
     });
+}
 
+export async function createPresentationOnServer(presentation: Presentation): Promise<void> {
+    await request('', { method: 'POST', body: toBody(presentation) });
+}
+
+export async function savePresentation(presentation: Presentation): Promise<void> {
     try {
-        await request(`/${presentation.id}`, { method: 'PUT', body });
+        await request(`/${presentation.id}`, { method: 'PUT', body: toBody(presentation) });
     } catch (error) {
         if (error instanceof ApiError && error.status === 404) {
-            await request('', { method: 'POST', body });
-        } else {
-            throw error;
+            throw new ApiError(404, 'Презентация удалена — изменения не сохранены');
         }
+        throw error;
     }
 }
 

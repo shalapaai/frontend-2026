@@ -4,7 +4,7 @@ import { useAppDispatch } from '../../../store/hooks';
 import { setToast } from '../../../store/slices/uiSlice';
 import { openPresentation } from '../../../store/slices/presentationSlice';
 import { validatePresentation } from '../../utils/validate';
-import { savePresentation } from '../../../services/presentation';
+import { createPresentationOnServer } from '../../../services/presentation';
 import { generateId } from '../../../functions/utils';
 import { Button } from '../../ui/Button/Button';
 
@@ -34,7 +34,7 @@ function ImportButton({ className }: { className?: string }) {
 
         const presentation = { ...validation.data, id: generateId() };
         try {
-            await savePresentation(presentation);
+            await createPresentationOnServer(presentation);
         } catch (e) {
             dispatch(setToast({ message: e instanceof Error ? e.message : 'Не удалось сохранить импорт', type: 'error' }));
             return;

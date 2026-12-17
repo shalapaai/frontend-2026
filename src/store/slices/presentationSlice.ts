@@ -51,6 +51,7 @@ const presentationSlice = createSlice({
     initialState,
     reducers: {
         openPresentation: (state, action: PayloadAction<Presentation>) => action.payload,
+        closePresentation: () => null,
         setPresentation: (state, action: PayloadAction<Presentation>) => action.payload,
 
         updatePresentationName: (state, action: PayloadAction<string>) => {
@@ -199,6 +200,7 @@ const presentationSlice = createSlice({
 
 export const {
     openPresentation,
+    closePresentation,
     setPresentation,
     updatePresentationName,
     addSlide,

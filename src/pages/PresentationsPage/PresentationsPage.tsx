@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getPresentations, deletePresentation, type PresentationSummary } from '../../services/presentation';
 import { logout } from '../../services/auth';
-import { useAppDispatch } from '../../store/hooks';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { closePresentation } from '../../store/slices/presentationSlice';
 import { setToast } from '../../store/slices/uiSlice';
 import { Spinner } from '../../components/ui/Spinner/Spinner';
 import styles from './PresentationsPage.module.css';
@@ -10,11 +11,11 @@ import styles from './PresentationsPage.module.css';
 export function PresentationsPage() {
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
+    const openedId = useAppSelector(state => state.presentation?.id);
     const [presentations, setPresentations] = useState<PresentationSummary[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
-    // Смена reloadKey перезапускает загрузку (кнопка «Повторить»)
     const [reloadKey, setReloadKey] = useState(0);
 
     useEffect(() => {
@@ -36,6 +37,7 @@ export function PresentationsPage() {
         try {
             await deletePresentation(id);
             setPresentations(prev => prev.filter(p => p.id !== id));
+            if (openedId === id) dispatch(closePresentation());
             dispatch(setToast({ message: `«${name}» удалена`, type: 'success' }));
         } catch (e) {
             dispatch(setToast({ message: e instanceof Error ? e.message : 'Не удалось удалить', type: 'error' }));

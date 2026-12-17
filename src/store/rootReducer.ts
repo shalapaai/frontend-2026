@@ -1,7 +1,7 @@
 import { combineReducers } from '@reduxjs/toolkit';
 import type { UnknownAction } from '@reduxjs/toolkit';
 import { recordHistory, undoHistory, redoHistory } from '../functions/history';
-import presentationReducer, { openPresentation } from './slices/presentationSlice';
+import presentationReducer, { openPresentation, closePresentation } from './slices/presentationSlice';
 import viewModelReducer, { syncWithPresentation, clearSelection } from './slices/viewModelSlice';
 import historyReducer, { clearHistory, undo, redo } from './slices/historySlice';
 import uiReducer from './slices/uiSlice';  
@@ -37,7 +37,7 @@ export function rootReducer(state: State | undefined, action: UnknownAction): St
     }
 
     const next = combinedReducer(state, action);
-    if (openPresentation.match(action)) {
+    if (openPresentation.match(action) || closePresentation.match(action)) {
         return {
             ...next,
             viewModel: viewModelReducer(undefined, syncWithPresentation(next.presentation)),

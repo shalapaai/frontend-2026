@@ -20,12 +20,7 @@ origin: true,
 methods: ['GET', 'PUT', 'HEAD', 'POST', 'DELETE', 'OPTIONS']
 });
 
-// Helmet — защитные HTTP-заголовки.
-// cross-origin: иначе браузер не покажет картинки из /uploads на фронте (другой порт = другой origin)
 await app.register(helmet, { crossOriginResourcePolicy: { policy: 'cross-origin' } });
-
-// Multipart — приём файлов (multipart/form-data), не больше 5 МБ и одного файла за запрос.
-// Должен быть зарегистрирован ДО маршрутов, иначе они получат 415 Unsupported Media Type
 await app.register(multipart, { limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
 
 // Статические файлы — раздача uploads

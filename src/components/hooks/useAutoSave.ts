@@ -12,11 +12,18 @@ function useAutoSave(presentation: Presentation | null) {
   const timerRef = useRef<number | null>(null);
   const prevPresentationRef = useRef<string>('');
   const pendingRef = useRef<Presentation | null>(null);
+  const openedIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!presentation) return;
     const current = JSON.stringify(presentation);
     if (current === prevPresentationRef.current) return;
+
+    if (presentation.id !== openedIdRef.current) {
+      openedIdRef.current = presentation.id;
+      prevPresentationRef.current = current;
+      return;
+    }
 
     prevPresentationRef.current = current;
     setStatus('dirty');

@@ -5,7 +5,7 @@ import { PreviewOverlay } from '../../components/layout/PreviewOverlay/PreviewOv
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { openPresentation } from '../../store/slices/presentationSlice';
 import { createPresentation } from '../../functions/presentation';
-import { getPresentation, savePresentation } from '../../services/presentation';
+import { ApiError, createPresentationOnServer, getPresentation } from '../../services/presentation';
 import { Spinner } from '../../components/ui/Spinner/Spinner';
 
 type EditorPageProps = {
@@ -31,7 +31,7 @@ export function EditorPage({ preview = false }: EditorPageProps) {
             if (!id) {
                 try {
                     const presentation = createPresentation();
-                    await savePresentation(presentation);
+                    await createPresentationOnServer(presentation);
                     if (!cancelled) navigate(`/editor/${presentation.id}`, { replace: true });
                 } catch (e) {
                     if (!cancelled) setError({ id: '', message: e instanceof Error ? e.message : 'Не удалось создать презентацию' });
@@ -42,7 +42,11 @@ export function EditorPage({ preview = false }: EditorPageProps) {
                 const presentation = await getPresentation(id);
                 if (!cancelled) dispatch(openPresentation(presentation)); 
             } catch (e) {
-                if (!cancelled) setError({ id, message: e instanceof Error ? e.message : 'Не удалось загрузить презентацию' });
+                if (cancelled) return;
+                const message = e instanceof ApiError && e.status === 404
+                    ? 'Презентация не найдена — возможно, она удалена'
+                    : e instanceof Error ? e.message : 'Не удалось загрузить презентацию';
+                setError({ id, message });
             }
         }
 
