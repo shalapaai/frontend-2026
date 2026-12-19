@@ -1,46 +1,40 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { getPresentations, deletePresentation, type PresentationSummary } from '../../services/presentation';
 import { logout } from '../../services/auth';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { closePresentation } from '../../store/slices/presentationSlice';
 import { setToast } from '../../store/slices/uiSlice';
+import { fetchPresentations, removePresentationAsync, resetServerState } from '../../store/slices/serverSlice';
+import { errorMessage } from '../../components/utils/errorMessage';
 import { Spinner } from '../../components/ui/Spinner/Spinner';
 import styles from './PresentationsPage.module.css';
 
 export function PresentationsPage() {
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
-    const openedId = useAppSelector(state => state.presentation?.id);
-    const [presentations, setPresentations] = useState<PresentationSummary[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const presentations = useAppSelector(state => state.server.presentations);
+    const listStatus = useAppSelector(state => state.server.listStatus);
+    const error = useAppSelector(state => state.server.listError);
     const [deletingId, setDeletingId] = useState<string | null>(null);
-    const [reloadKey, setReloadKey] = useState(0);
+
+    const loading = (listStatus === 'idle' || listStatus === 'loading') && presentations.length === 0;
 
     useEffect(() => {
-        getPresentations()
-            .then(setPresentations)
-            .catch(e => setError(e instanceof Error ? e.message : 'Не удалось загрузить список'))
-            .finally(() => setLoading(false));
-    }, [reloadKey]);
+        dispatch(fetchPresentations());
+    }, [dispatch]);
 
     function retry() {
-        setLoading(true);
-        setError(null);
-        setReloadKey(k => k + 1);
+        dispatch(fetchPresentations());
     }
 
     async function handleDelete(id: string, name: string) {
         if (!confirm(`Удалить «${name}»?`)) return;
         setDeletingId(id);
         try {
-            await deletePresentation(id);
-            setPresentations(prev => prev.filter(p => p.id !== id));
-            if (openedId === id) dispatch(closePresentation());
+            // fulfilled сам уберёт презентацию из списка в Redux
+            await dispatch(removePresentationAsync(id)).unwrap();
             dispatch(setToast({ message: `«${name}» удалена`, type: 'success' }));
         } catch (e) {
-            dispatch(setToast({ message: e instanceof Error ? e.message : 'Не удалось удалить', type: 'error' }));
+            dispatch(setToast({ message: errorMessage(e, 'Не удалось удалить'), type: 'error' }));
         } finally {
             setDeletingId(null);
         }
@@ -48,6 +42,7 @@ export function PresentationsPage() {
 
     function handleLogout() {
         logout();
+        dispatch(resetServerState());
         navigate('/login', { replace: true });
     }
 

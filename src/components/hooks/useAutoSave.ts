@@ -1,5 +1,5 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
-import { savePresentation } from '../../services/presentation';
+import { savePresentationAsync } from '../../store/slices/serverSlice';
 import type { Presentation } from '../../types/presentation';
 import { useAppDispatch } from '../../store/hooks';
 import { setToast } from '../../store/slices/uiSlice';
@@ -34,7 +34,7 @@ function useAutoSave(presentation: Presentation | null) {
     timerRef.current = window.setTimeout(async () => {
       setStatus('saving');
       try {
-        await savePresentation(presentation);
+        await dispatch(savePresentationAsync(presentation)).unwrap();
         if (pendingRef.current === presentation) pendingRef.current = null;
         setStatus('saved');
       } catch {
@@ -54,7 +54,7 @@ function useAutoSave(presentation: Presentation | null) {
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(async () => {
       try {
-        await savePresentation(presentation);
+        await dispatch(savePresentationAsync(presentation)).unwrap();
         pendingRef.current = null;
         setStatus('saved');
         dispatch(setToast({ message: 'Изменения сохранены', type: 'success' }));

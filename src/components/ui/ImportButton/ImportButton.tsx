@@ -2,9 +2,9 @@ import { useRef, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppDispatch } from '../../../store/hooks';
 import { setToast } from '../../../store/slices/uiSlice';
-import { openPresentation } from '../../../store/slices/presentationSlice';
 import { validatePresentation } from '../../utils/validate';
-import { createPresentationOnServer } from '../../../services/presentation';
+import { createPresentationAsync } from '../../../store/slices/serverSlice';
+import { errorMessage } from '../../utils/errorMessage';
 import { generateId } from '../../../functions/utils';
 import { Button } from '../../ui/Button/Button';
 
@@ -34,13 +34,12 @@ function ImportButton({ className }: { className?: string }) {
 
         const presentation = { ...validation.data, id: generateId() };
         try {
-            await createPresentationOnServer(presentation);
+            await dispatch(createPresentationAsync(presentation)).unwrap();
         } catch (e) {
-            dispatch(setToast({ message: e instanceof Error ? e.message : 'Не удалось сохранить импорт', type: 'error' }));
+            dispatch(setToast({ message: errorMessage(e, 'Не удалось сохранить импорт'), type: 'error' }));
             return;
         }
 
-        dispatch(openPresentation(presentation));
         navigate(`/editor/${presentation.id}`);
         dispatch(setToast({ message: `Загружено: ${presentation.name}`, type: 'success' }));
     };

@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { logout } from '../../services/auth';
 import { useAutoSave, type SaveStatus } from '../hooks/useAutoSave';
 import { setToast } from '../../store/slices/uiSlice';
-import { savePresentation } from "../../services/presentation";
+import { savePresentationAsync, resetServerState } from "../../store/slices/serverSlice";
 import { ExportButton } from '../ui/ExportButton/ExportButton';
 import { ImportButton } from '../ui/ImportButton/ImportButton';
 
@@ -95,11 +95,13 @@ function Toolbar() {
                     className={styles.toolbarButton}
                     onClick={async () => {
                         if (status === 'dirty' || status === 'error') {
-                            await savePresentation(presentation).catch(() => {});
+                            await dispatch(savePresentationAsync(presentation)).unwrap().catch(() => {});
                         }
                         logout();
+                        dispatch(resetServerState());
                         navigate('/login', { replace: true });
                     }}
+
                 />
                 <span className={`${styles.saveStatus} ${status === 'error' ? styles.saveStatusError : ''}`}>
                     {STATUS_TEXT[status]}

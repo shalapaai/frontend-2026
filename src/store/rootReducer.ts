@@ -5,13 +5,14 @@ import presentationReducer, { openPresentation, closePresentation } from './slic
 import viewModelReducer, { syncWithPresentation, clearSelection } from './slices/viewModelSlice';
 import historyReducer, { clearHistory, undo, redo } from './slices/historySlice';
 import uiReducer from './slices/uiSlice';  
-
+import serverReducer from './slices/serverSlice';
 
 const combinedReducer = combineReducers({
     presentation: presentationReducer,
     viewModel: viewModelReducer,
     history: historyReducer,
     ui: uiReducer,
+    server: serverReducer, 
 });
 
 type State = ReturnType<typeof combinedReducer>;
@@ -33,6 +34,7 @@ export function rootReducer(state: State | undefined, action: UnknownAction): St
             viewModel,
             history: { past: restored.past, future: restored.future },
             ui: state.ui, 
+            server: state.server, 
         };
     }
 
