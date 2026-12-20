@@ -94,9 +94,14 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
 
   // --- Список презентаций ---
   app.get('/', async (request) => {
-    return prepare(
-      'SELECT id, name, thumbnail, created_at, updated_at FROM presentations WHERE user_id = ? ORDER BY updated_at DESC'
-    ).all(request.user.id);
+    return prepare(`
+      SELECT id, name, thumbnail, created_at, updated_at,
+             json_extract(data, '$.slides[0]') AS first_slide,
+             json_array_length(data, '$.slides') AS slide_count
+      FROM presentations
+      WHERE user_id = ?
+      ORDER BY updated_at DESC
+    `).all(request.user.id);
   });
 
   // --- Обновление презентации ---

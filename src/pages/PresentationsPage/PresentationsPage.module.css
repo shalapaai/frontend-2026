@@ -7,3 +7,5 @@
 .name { flex: 1; font-size: 16px; }
 .date { color: #777; font-size: 13px; }
 .error { color: #d32f2f; }
+.preview { position: relative; display: block; line-height: 0; }
+.slideCount { position: absolute; right: 4px; bottom: 4px; padding: 1px 6px; border-radius: 8px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 11px; line-height: 16px; }

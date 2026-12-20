@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PresentationSchema, type Presentation } from '../schemas/presentation';
+import { PresentationSchema, SlideSchema, type Presentation, type Slide } from '../schemas/presentation';
 import { getToken } from './auth';
 
 const API_BASE = 'http://localhost:3000/api/presentations';
@@ -10,7 +10,24 @@ export type PresentationSummary = {
     thumbnail: string | null;
     created_at: string;
     updated_at: string;
+    firstSlide: Slide | null;   // для превью в списке
+    slideCount: number;
 };
+
+type PresentationRow = Omit<PresentationSummary, 'firstSlide' | 'slideCount'> & {
+    first_slide: string | null;
+    slide_count: number | null;
+};
+
+function parseSlide(json: string | null): Slide | null {
+    if (!json) return null;
+    try {
+        const result = SlideSchema.safeParse(JSON.parse(json));
+        return result.success ? result.data : null;
+    } catch {
+        return null;
+    }
+}
 
 export class ApiError extends Error {
     status: number;
@@ -32,8 +49,13 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
-export function getPresentations(): Promise<PresentationSummary[]> {
-    return request('');
+export async function getPresentations(): Promise<PresentationSummary[]> {
+    const rows = await request<PresentationRow[]>('');
+    return rows.map(({ first_slide, slide_count, ...row }) => ({
+        ...row,
+        firstSlide: parseSlide(first_slide),
+        slideCount: slide_count ?? 0,
+    }));
 }
 
 export async function getPresentation(id: string): Promise<Presentation> {

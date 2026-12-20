@@ -6,6 +6,7 @@ import { setToast } from '../../store/slices/uiSlice';
 import { fetchPresentations, removePresentationAsync, resetServerState } from '../../store/slices/serverSlice';
 import { errorMessage } from '../../components/utils/errorMessage';
 import { Spinner } from '../../components/ui/Spinner/Spinner';
+import { SlideThumbnail } from '../../components/slides/SlideThumbnail/SlideThumbnail';
 import styles from './PresentationsPage.module.css';
 
 export function PresentationsPage() {
@@ -30,7 +31,6 @@ export function PresentationsPage() {
         if (!confirm(`Удалить «${name}»?`)) return;
         setDeletingId(id);
         try {
-            // fulfilled сам уберёт презентацию из списка в Redux
             await dispatch(removePresentationAsync(id)).unwrap();
             dispatch(setToast({ message: `«${name}» удалена`, type: 'success' }));
         } catch (e) {
@@ -68,6 +68,10 @@ export function PresentationsPage() {
             <ul className={styles.list}>
                 {presentations.map(p => (
                     <li key={p.id} className={styles.item}>
+                        <Link to={`/editor/${p.id}`} className={styles.preview} aria-label={`Открыть «${p.name}»`}>
+                            <SlideThumbnail slide={p.firstSlide} />
+                            {p.slideCount > 1 && <span className={styles.slideCount}>+{p.slideCount - 1}</span>}
+                        </Link>
                         <Link to={`/editor/${p.id}`} className={styles.name}>{p.name}</Link>
                         <span className={styles.date}>
                             {new Date(p.updated_at).toLocaleString('ru-RU')}

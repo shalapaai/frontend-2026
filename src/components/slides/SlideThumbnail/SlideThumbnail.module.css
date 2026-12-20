@@ -1,0 +1,26 @@
+.thumbnail {
+    position: relative;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px #c4c7c5;
+    background: #fff;
+}
+
+.inner {
+    width: 1280px;
+    height: 720px;
+    transform-origin: top left;
+    pointer-events: none;
+}
+
+.empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 6px;
+    border: 1px dashed #c4c7c5;
+    color: #999;
+    font-size: 12px;
+}
