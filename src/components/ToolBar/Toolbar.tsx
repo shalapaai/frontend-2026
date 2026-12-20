@@ -3,7 +3,7 @@ import { usePdfExport } from "../hooks/usePdfExport";
 import { Button } from "../ui/Button/Button";
 import styles from './Toolbar.module.css';
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
-import { addSlide, updatePresentationName } from "../../store/slices/presentationSlice";
+import { addSlide, updatePresentationName, closePresentation } from "../../store/slices/presentationSlice";
 import { startPreview } from "../../store/slices/viewModelSlice";
 import { useNavigate } from 'react-router-dom';
 import { logout } from '../../services/auth';
@@ -98,8 +98,9 @@ function Toolbar() {
                             await dispatch(savePresentationAsync(presentation)).unwrap().catch(() => {});
                         }
                         logout();
-                        dispatch(resetServerState());
                         navigate('/login', { replace: true });
+                        dispatch(resetServerState());
+                        dispatch(closePresentation());
                     }}
 
                 />

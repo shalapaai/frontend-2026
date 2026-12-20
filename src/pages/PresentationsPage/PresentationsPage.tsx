@@ -4,6 +4,7 @@ import { logout } from '../../services/auth';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { setToast } from '../../store/slices/uiSlice';
 import { fetchPresentations, removePresentationAsync, resetServerState } from '../../store/slices/serverSlice';
+import { closePresentation } from '../../store/slices/presentationSlice';
 import { errorMessage } from '../../components/utils/errorMessage';
 import { Spinner } from '../../components/ui/Spinner/Spinner';
 import { SlideThumbnail } from '../../components/slides/SlideThumbnail/SlideThumbnail';
@@ -43,6 +44,7 @@ export function PresentationsPage() {
     function handleLogout() {
         logout();
         dispatch(resetServerState());
+        dispatch(closePresentation());
         navigate('/login', { replace: true });
     }
 
